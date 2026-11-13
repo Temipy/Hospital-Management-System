@@ -3,47 +3,227 @@
 {% block title %}Reports - Hospital Management System{% endblock %}
 
 {% block content %}
-<h2 class="mb-4"><i class="fas fa-chart-bar"></i> System Reports</h2>
+<div class="report-shell">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-chart-bar me-2"></i>System Reports</h2>
+            <p class="text-muted mb-0">Hospital overview and financial summary for the last 30 days.</p>
+        </div>
+        <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-2">Last 30 days</span>
+    </div>
 
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5><i class="fas fa-dollar-sign"></i> Total Revenue</h5>
-                <p class="text-success" style="font-size: 2rem; font-weight: bold;">${{ "%.2f"|format(total_revenue) }}</p>
-                <small class="text-muted">From paid bills</small>
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card metric-card primary h-100 border-0">
+                <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="metric-label">Total Patients</div>
+                        <div class="metric-value">{{ total_patients }}</div>
+                    </div>
+                    <div class="metric-icon"><i class="fas fa-users"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card metric-card warning h-100 border-0">
+                <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="metric-label">Active Admissions</div>
+                        <div class="metric-value">{{ active_admissions }}</div>
+                    </div>
+                    <div class="metric-icon"><i class="fas fa-bed"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card metric-card success h-100 border-0">
+                <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="metric-label">Total Revenue</div>
+                        <div class="metric-value">${{ "%.2f"|format(total_revenue) }}</div>
+                    </div>
+                    <div class="metric-icon"><i class="fas fa-dollar-sign"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card metric-card info h-100 border-0">
+                <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="metric-label">Appointments</div>
+                        <div class="metric-value">{{ month_appointments }}</div>
+                    </div>
+                    <div class="metric-icon"><i class="fas fa-calendar-alt"></i></div>
+                </div>
             </div>
         </div>
     </div>
-    
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5><i class="fas fa-hourglass-end"></i> Pending Amount</h5>
-                <p class="text-danger" style="font-size: 2rem; font-weight: bold;">${{ "%.2f"|format(pending_amount) }}</p>
-                <small class="text-muted">Outstanding bills</small>
+
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="card report-panel h-100 border-0 shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>Financial Overview</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Pending Amount</span>
+                        <strong class="text-danger">${{ "%.2f"|format(pending_amount) }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Paid Revenue</span>
+                        <strong class="text-success">${{ "%.2f"|format(revenue_stats.paid_amount) }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-2">
+                        <span class="text-muted">Paid Percentage</span>
+                        <strong>{{ "%.1f"|format(revenue_stats.paid_percentage) }}%</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card report-panel h-100 border-0 shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-procedures me-2"></i>Operations Snapshot</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Admissions this period</span>
+                        <strong>{{ admissions.total_admissions }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted">Discharges this period</span>
+                        <strong>{{ admissions.discharged_this_period }}</strong>
+                    </div>
+                    <div class="pt-2">
+                        <p class="text-muted mb-2"><strong>Appointment status mix:</strong></p>
+                        {% if appointments.by_status %}
+                            <div class="status-list">
+                                {% for status, count in appointments.by_status.items()|sort %}
+                                    <span class="status-chip">{{ status|replace('_', ' ')|title }}: {{ count }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted mb-0">No appointment data available yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-    
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5><i class="fas fa-calendar-alt"></i> This Month's Appointments</h5>
-                <p style="font-size: 2rem; font-weight: bold;">{{ month_appointments }}</p>
-                <small class="text-muted">Scheduled & completed</small>
-            </div>
+
+    <div class="card report-panel border-0 shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Report Information</h5>
+        </div>
+        <div class="card-body">
+            <p class="mb-2">This page provides a summary of key hospital statistics and financial metrics.</p>
+            <p class="text-muted mb-0">More detailed reports can be generated by exporting data or using the analytics module.</p>
         </div>
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header">
-        <h5 class="mb-0"><i class="fas fa-info-circle"></i> Report Information</h5>
-    </div>
-    <div class="card-body">
-        <p>This page provides a summary of key hospital statistics and financial metrics.</p>
-        <p class="text-muted">More detailed reports can be generated by exporting data or using the analytics module.</p>
-    </div>
-</div>
+<style>
+    .report-shell {
+        width: 100%;
+    }
+
+    .metric-card {
+        border-radius: 18px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+        color: #fff;
+    }
+
+    .metric-card.primary {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    }
+
+    .metric-card.warning {
+        background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+    }
+
+    .metric-card.success {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+
+    .metric-card.info {
+        background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+    }
+
+    .metric-card .card-body {
+        padding: 1.25rem 1.1rem;
+    }
+
+    .metric-label {
+        font-size: 0.82rem;
+        letter-spacing: 0.02em;
+        opacity: 0.9;
+        text-transform: uppercase;
+        font-weight: 600;
+    }
+
+    .metric-value {
+        font-size: clamp(1.4rem, 2vw, 2rem);
+        font-weight: 800;
+        line-height: 1.2;
+        margin-top: 0.5rem;
+    }
+
+    .metric-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: rgba(255,255,255,0.18);
+        font-size: 1.4rem;
+        backdrop-filter: blur(2px);
+    }
+
+    .report-panel {
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .report-panel .card-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        color: #1f2937;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+        padding: 1rem 1.25rem;
+    }
+
+    .status-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    .status-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.5rem 0.8rem;
+        border-radius: 999px;
+        background: #eff6ff;
+        border: 1px solid #dbeafe;
+        color: #1d4ed8;
+        font-size: 0.86rem;
+        font-weight: 600;
+    }
+
+    @media (max-width: 767.98px) {
+        .metric-card .card-body {
+            padding: 1rem;
+        }
+
+        .metric-icon {
+            width: 44px;
+            height: 44px;
+        }
+    }
+</style>
 {% endblock %}

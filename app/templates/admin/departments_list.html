@@ -27,6 +27,8 @@
                         <th>Location</th>
                         <th>Phone</th>
                         <th>Active</th>
+                        <th>Doctors</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,6 +40,39 @@
                         <td>{{ department.location or '-' }}</td>
                         <td>{{ department.phone or '-' }}</td>
                         <td>{{ 'Yes' if department.is_active else 'No' }}</td>
+                        <td>
+                            {% if department.doctors %}
+                                <ul class="list-unstyled mb-0">
+                                    {% for doctor in department.doctors %}
+                                    <li>{{ doctor.user.get_full_name() }} <small class="text-muted">({{ doctor.specialization }})</small></li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <span class="text-muted">No doctors assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <form method="POST" action="{{ url_for('admin.assign_department_doctor', department_id=department.id) }}" class="d-flex gap-1">
+                                    <select name="doctor_id" class="form-select form-select-sm" style="min-width: 11rem;" aria-label="Select a doctor for {{ department.name }}" required {% if not doctors %}disabled{% endif %}>
+                                        <option value="">Select doctor</option>
+                                        {% for doctor in doctors %}
+                                        <option value="{{ doctor.id }}">
+                                            {{ doctor.user.get_full_name() }}{% if doctor.department %} — currently {{ doctor.department.name }}{% endif %}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap" {% if not doctors %}disabled{% endif %}>
+                                        Assign / Move
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin.delete_department', department_id=department.id) }}" onsubmit="return confirm('Delete this department? This action cannot be undone.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">
+                                        <i class="fas fa-trash-alt"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

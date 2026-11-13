@@ -2,7 +2,7 @@ import unittest
 from datetime import date, datetime, timedelta
 
 from app import create_app
-from app.models import db, User, UserRole, Patient, Doctor, Appointment, Message
+from app.models import db, User, UserRole, Patient, Doctor, Appointment, Message, Department
 
 
 class DepartmentChatSystemTests(unittest.TestCase):
@@ -257,6 +257,80 @@ class DepartmentChatSystemTests(unittest.TestCase):
         self.assertIn(b'Total Revenue', response.data)
         self.assertIn(b'Completed', response.data)
         self.assertIn(b'Scheduled', response.data)
+
+    def test_admin_messages_use_shared_quick_action_design(self):
+        self.client.post('/auth/login', data={'username': 'admin_user', 'password': 'secret123'})
+
+        response = self.client.get('/admin/messages')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'class="admin-quick-action-page"', response.data)
+        self.assertIn(b'Received Messages', response.data)
+        self.assertIn(b'Unread Messages', response.data)
+        self.assertIn(b'Department Contacts', response.data)
+
+    def test_admin_can_assign_doctor_to_department(self):
+        with self.app.app_context():
+            department = Department(name='Cardiology', code='CARD')
+            db.session.add(department)
+            db.session.commit()
+            department_id = department.id
+            doctor = Doctor.query.filter_by(user_id=self.doctor_id).first()
+            doctor_profile_id = doctor.id
+
+        self.client.post('/auth/login', data={'username': 'admin_user', 'password': 'secret123'})
+        response = self.client.post(
+            f'/admin/departments/{department_id}/doctors',
+            data={'doctor_id': doctor_profile_id},
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'assigned to Cardiology', response.data)
+        self.assertIn(b'Assign / Move', response.data)
+        self.assertIn(b'Delete this department?', response.data)
+        with self.app.app_context():
+            doctor = db.session.get(Doctor, doctor_profile_id)
+            self.assertEqual(doctor.department_id, department_id)
+
+    def test_admin_can_delete_department_without_doctors(self):
+        with self.app.app_context():
+            department = Department(name='Radiology', code='RAD')
+            db.session.add(department)
+            db.session.commit()
+            department_id = department.id
+
+        self.client.post('/auth/login', data={'username': 'admin_user', 'password': 'secret123'})
+        response = self.client.post(
+            f'/admin/departments/{department_id}/delete',
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'deleted successfully', response.data)
+        with self.app.app_context():
+            self.assertIsNone(db.session.get(Department, department_id))
+
+    def test_admin_cannot_delete_department_with_assigned_doctors(self):
+        with self.app.app_context():
+            department = Department(name='Pediatrics', code='PED')
+            db.session.add(department)
+            db.session.flush()
+            doctor = Doctor.query.filter_by(user_id=self.doctor_id).first()
+            doctor.department = department
+            db.session.commit()
+            department_id = department.id
+
+        self.client.post('/auth/login', data={'username': 'admin_user', 'password': 'secret123'})
+        response = self.client.post(
+            f'/admin/departments/{department_id}/delete',
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Move them to another department first', response.data)
+        with self.app.app_context():
+            self.assertIsNotNone(db.session.get(Department, department_id))
 
 
 if __name__ == '__main__':

@@ -6,7 +6,8 @@ from flask_login import login_required, current_user
 from functools import wraps
 from app.models import (
     db, User, Patient, Doctor, LabStaff, Appointment, UserRole, Bed, 
-    BillingRecord, Medicine, LabTest, Department, Insurance, AuditLog, Message
+    BillingRecord, Medicine, LabTest, Department, Insurance, AuditLog, Message,
+    PaymentNotification
 )
 from app.utils.audit_logger import log_audit
 from datetime import datetime
@@ -182,6 +183,18 @@ def delete_user(user_id):
     user = User.query.get_or_404(user_id)
     
     try:
+        if user.patient:
+            db.session.delete(user.patient)
+        if user.doctor:
+            db.session.delete(user.doctor)
+        if user.lab_staff:
+            db.session.delete(user.lab_staff)
+
+        Message.query.filter(
+            db.or_(Message.sender_id == user.id, Message.recipient_id == user.id)
+        ).delete(synchronize_session=False)
+        PaymentNotification.query.filter_by(recipient_id=user.id).delete(synchronize_session=False)
+
         db.session.delete(user)
         db.session.commit()
         log_audit('Deleted', 'User', user_id, details=f'Admin deleted user {user.username}')
@@ -347,7 +360,12 @@ def departments_list():
     """View all departments"""
     page = request.args.get('page', 1, type=int)
     departments = Department.query.paginate(page=page, per_page=10)
-    return render_template('admin/departments_list.html', departments=departments)
+    doctors = Doctor.query.join(User).order_by(User.last_name, User.first_name).all()
+    return render_template(
+        'admin/departments_list.html',
+        departments=departments,
+        doctors=doctors,
+    )
 
 
 @admin_bp.route('/departments/create', methods=['GET', 'POST'])
@@ -389,6 +407,75 @@ def create_department():
             flash(f'Error creating department: {str(e)}', 'danger')
 
     return render_template('admin/create_department.html')
+
+
+@admin_bp.route('/departments/<int:department_id>/doctors', methods=['POST'])
+@login_required
+@admin_required
+def assign_department_doctor(department_id):
+    """Assign a doctor to a department."""
+    department = Department.query.get_or_404(department_id)
+    doctor_id = request.form.get('doctor_id', type=int)
+    doctor = Doctor.query.get(doctor_id) if doctor_id else None
+
+    if doctor is None:
+        flash('Select a valid doctor to assign.', 'danger')
+        return redirect(url_for('admin.departments_list'))
+
+    previous_department = doctor.department
+    if previous_department == department:
+        flash(f'{doctor.user.get_full_name()} is already assigned to {department.name}.', 'info')
+        return redirect(url_for('admin.departments_list'))
+
+    try:
+        doctor.department = department
+        db.session.commit()
+        log_audit(
+            'Updated',
+            'Doctor',
+            doctor.id,
+            old_values={'department': previous_department.name if previous_department else None},
+            new_values={'department': department.name},
+            details='Doctor assigned to department by admin',
+        )
+        flash(f'{doctor.user.get_full_name()} assigned to {department.name}.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error assigning doctor to department: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.departments_list'))
+
+
+@admin_bp.route('/departments/<int:department_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_department(department_id):
+    """Delete a department that has no assigned doctors."""
+    department = Department.query.get_or_404(department_id)
+
+    if department.doctors:
+        flash(
+            f'Cannot delete {department.name} while doctors are assigned. Move them to another department first.',
+            'danger',
+        )
+        return redirect(url_for('admin.departments_list'))
+
+    try:
+        department_name = department.name
+        db.session.delete(department)
+        db.session.commit()
+        log_audit(
+            'Deleted',
+            'Department',
+            department_id,
+            details=f'Admin deleted department {department_name}',
+        )
+        flash(f'Department {department_name} deleted successfully.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error deleting department: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.departments_list'))
 
 
 # ======================== Insurance Management ========================
@@ -477,28 +564,30 @@ def audit_logs():
 @admin_required
 def reports():
     """System reports"""
-    from sqlalchemy import func
-    from datetime import datetime, timedelta
-    
-    # Financial reports
-    total_revenue = db.session.query(func.sum(BillingRecord.total_amount)).filter(
-        BillingRecord.payment_status == 'paid'
-    ).scalar() or 0
-    
-    pending_amount = db.session.query(func.sum(BillingRecord.total_amount)).filter(
-        BillingRecord.payment_status == 'pending'
-    ).scalar() or 0
-    
-    # Appointment statistics
-    month_start = datetime.utcnow().replace(day=1)
-    month_appointments = Appointment.query.filter(
-        Appointment.appointment_date >= month_start
-    ).count()
-    
-    return render_template('admin/reports.html',
-                         total_revenue=total_revenue,
-                         pending_amount=pending_amount,
-                         month_appointments=month_appointments)
+    from app.utils.analytics import (
+        get_dashboard_summary,
+        get_revenue_statistics,
+        get_admission_statistics,
+        get_appointment_statistics,
+    )
+
+    summary = get_dashboard_summary()
+    revenue_stats = get_revenue_statistics(30)
+    admissions = get_admission_statistics(30)
+    appointments = get_appointment_statistics(30)
+
+    return render_template(
+        'admin/reports.html',
+        total_revenue=summary.get('total_revenue', 0),
+        pending_amount=revenue_stats.get('pending_amount', 0),
+        month_appointments=appointments.get('total', 0),
+        total_patients=summary.get('total_patients', 0),
+        active_admissions=admissions.get('current_admitted', 0),
+        summary=summary,
+        revenue_stats=revenue_stats,
+        admissions=admissions,
+        appointments=appointments,
+    )
 
 
 # ======================== Chat System ========================

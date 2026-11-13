@@ -48,9 +48,27 @@ class User(UserMixin, db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relationships
-    patient = db.relationship('Patient', uselist=False, back_populates='user', foreign_keys='Patient.user_id')
-    doctor = db.relationship('Doctor', uselist=False, back_populates='user', foreign_keys='Doctor.user_id')
-    lab_staff = db.relationship('LabStaff', uselist=False, back_populates='user', foreign_keys='LabStaff.user_id')
+    patient = db.relationship(
+        'Patient',
+        uselist=False,
+        back_populates='user',
+        foreign_keys='Patient.user_id',
+        cascade='all, delete-orphan',
+    )
+    doctor = db.relationship(
+        'Doctor',
+        uselist=False,
+        back_populates='user',
+        foreign_keys='Doctor.user_id',
+        cascade='all, delete-orphan',
+    )
+    lab_staff = db.relationship(
+        'LabStaff',
+        uselist=False,
+        back_populates='user',
+        foreign_keys='LabStaff.user_id',
+        cascade='all, delete-orphan',
+    )
     
     def set_password(self, password):
         """Hash and set password"""

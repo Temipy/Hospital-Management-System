@@ -372,7 +372,6 @@ For issues or questions:
 | Role | Username | Password |
 |------|----------|----------|
 | **Admin** | `admin` | `admin123` |
-| **Doctor 1** | `doctor1` | `doctor123` |
 | **Doctor 2** | `doctor2` | `doctor123` |
 | **Doctor 3** | `doctor3` | `doctor123` |
 | **Doctor 4** | `doctor4` | `doctor123` |

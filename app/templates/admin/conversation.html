@@ -40,11 +40,11 @@
                 </div>
                 
                 <!-- Messages area -->
-                <div class="card-body" style="height: 500px; overflow-y: auto; background-color: #f8f9fa;">
+                <div class="card-body message-thread" style="height: 500px; overflow-y: auto; background-color: #f8f9fa;">
                     {% if messages %}
                         {% for msg in messages %}
                         <div class="mb-3 {% if msg.sender_id == current_user.id %}text-end{% endif %}">
-                            <div class="d-inline-block p-3 rounded {% if msg.sender_id == current_user.id %}bg-success text-white{% else %}bg-white border{% endif %}" style="max-width: 70%;">
+                            <div class="d-inline-block p-3 rounded message-bubble {% if msg.sender_id == current_user.id %}bg-success text-white{% else %}bg-white border{% endif %}" style="max-width: 70%;">
                                 <p class="mb-1">{{ msg.content }}</p>
                                 <small class="{% if msg.sender_id == current_user.id %}text-white-50{% else %}text-muted{% endif %}">
                                     {{ msg.created_at.strftime('%d %b %H:%M') }}
@@ -60,7 +60,7 @@
                 </div>
 
                 <!-- Message input -->
-                <div class="card-footer bg-light">
+                <div class="card-footer bg-light message-compose">
                     <form method="POST" action="{{ url_for('admin.send_message', recipient_id=other_user.id) }}">
                         <div class="input-group align-items-center">
                             <textarea name="content" class="form-control" rows="2" placeholder="Type your message to {{ other_user.get_full_name() }}..." required></textarea>

@@ -2,8 +2,52 @@
 
 {% block title %}Login - Hospital Management System{% endblock %}
 
+{% block body_class %}login-screen{% endblock %}
+
+{% block extra_css %}
+<style>
+    body.login-screen .navbar,
+    body.login-screen footer {
+        display: none;
+    }
+
+    body.login-screen > .container-fluid.mt-3 {
+        position: absolute;
+        inset: 1rem 0 auto;
+        z-index: 1;
+        margin-top: 0 !important;
+    }
+
+    body.login-screen .auth-layout {
+        min-height: 100vh !important;
+        min-height: 100svh !important;
+        padding: 0 !important;
+    }
+
+    .login-page {
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: 2rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+            linear-gradient(rgba(12, 34, 54, 0.55), rgba(12, 34, 54, 0.55)),
+            url("https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=1600&q=80")
+            center / cover no-repeat;
+    }
+
+    .login-page .card {
+        max-width: 32rem;
+        margin: 0 auto;
+        background-color: rgba(255, 255, 255, 0.96);
+    }
+</style>
+{% endblock %}
+
 {% block auth_content %}
-<div class="container mt-5">
+<div class="login-page">
+  <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-6">
             <div class="card">
@@ -44,5 +88,6 @@
             </div>
         </div>
     </div>
+  </div>
 </div>
 {% endblock %}

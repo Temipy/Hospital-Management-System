@@ -2,60 +2,148 @@
 
 {% block title %}Messages - Hospital Management System{% endblock %}
 
-{% block content %}
-<div class="container-fluid mt-4">
-    <div class="row">
-        <div class="col-lg-12">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="fas fa-comments"></i> Messages</h5>
-                </div>
-                <div class="card-body">
-                    {% if received_messages or sent_messages or staff_members %}
-                    <div class="row g-4">
-                        <div class="col-md-6">
-                            <h6 class="text-muted mb-3">Received Messages</h6>
-                            {% if received_messages %}
-                                <div class="list-group">
-                                    {% for msg in received_messages|reverse %}
-                                    <a href="{{ url_for('admin.conversation', user_id=msg.sender_id) }}" class="list-group-item list-group-item-action {% if not msg.is_read %}fw-bold bg-light{% endif %}">
-                                        <div class="d-flex w-100 justify-content-between">
-                                            <h6 class="mb-1">{{ msg.sender.get_full_name() }}</h6>
-                                            <small>{{ msg.created_at.strftime('%d %b %H:%M') }}</small>
-                                        </div>
-                                        <p class="mb-1">{{ msg.content[:50] }}{% if msg.content|length > 50 %}...{% endif %}</p>
-                                        {% if not msg.is_read %}
-                                        <small class="badge bg-primary">Unread</small>
-                                        {% endif %}
-                                    </a>
-                                    {% endfor %}
-                                </div>
-                            {% else %}
-                                <p class="text-muted">No received messages.</p>
-                            {% endif %}
-                        </div>
+{% block extra_css %}
+<style>
+    .messages-metric {
+        min-height: 112px;
+        border: 0;
+        border-radius: 18px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+        color: #fff;
+    }
 
-                        <div class="col-md-6">
-                            <h6 class="text-muted mb-3">Department Contacts</h6>
-                            <div class="list-group">
-                                {% for staff in staff_members %}
-                                <a href="{{ url_for('admin.conversation', user_id=staff.id) }}" class="list-group-item list-group-item-action">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span>{{ staff.get_full_name() }}</span>
-                                        <span class="badge bg-secondary">{{ staff.role.value.replace('_', ' ').title() }}</span>
-                                    </div>
-                                </a>
-                                {% endfor %}
-                            </div>
-                        </div>
+    .messages-metric.received {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    }
+
+    .messages-metric.unread {
+        background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+    }
+
+    .messages-metric.contacts {
+        background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+    }
+
+    .messages-metric .metric-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        opacity: 0.9;
+        text-transform: uppercase;
+    }
+
+    .messages-metric .metric-value {
+        font-size: 2rem;
+        font-weight: 800;
+    }
+
+    .messages-metric .metric-icon {
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.18);
+        font-size: 1.3rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="messages-shell">
+    <div class="mb-4">
+        <h2 class="mb-1"><i class="fas fa-comments me-2"></i>Messages</h2>
+        <p class="text-muted mb-0">View conversations and connect with hospital departments.</p>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="card messages-metric received">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="metric-label">Received Messages</div>
+                        <div class="metric-value">{{ received_messages|length }}</div>
                     </div>
-                    {% else %}
-                        <div class="alert alert-info">
-                            No messages yet. Start messaging with another department.
+                    <div class="metric-icon"><i class="fas fa-inbox"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="card messages-metric unread">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="metric-label">Unread Messages</div>
+                        <div class="metric-value">{{ unread_count }}</div>
+                    </div>
+                    <div class="metric-icon"><i class="fas fa-envelope-open-text"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="card messages-metric contacts">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="metric-label">Department Contacts</div>
+                        <div class="metric-value">{{ staff_members|length }}</div>
+                    </div>
+                    <div class="metric-icon"><i class="fas fa-users"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-inbox me-2"></i>Inbox &amp; Contacts</h5>
+        </div>
+        <div class="card-body p-4">
+            {% if received_messages or sent_messages or staff_members %}
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <h6 class="text-muted text-uppercase fw-semibold mb-3">Received Messages</h6>
+                    {% if received_messages %}
+                        <div class="list-group">
+                            {% for msg in received_messages|reverse %}
+                            <a href="{{ url_for('admin.conversation', user_id=msg.sender_id) }}" class="list-group-item list-group-item-action {% if not msg.is_read %}fw-bold bg-light{% endif %}">
+                                <div class="d-flex w-100 justify-content-between gap-3">
+                                    <h6 class="mb-1">{{ msg.sender.get_full_name() }}</h6>
+                                    <small class="text-muted text-nowrap">{{ msg.created_at.strftime('%d %b %H:%M') }}</small>
+                                </div>
+                                <p class="mb-1">{{ msg.content[:50] }}{% if msg.content|length > 50 %}...{% endif %}</p>
+                                {% if not msg.is_read %}
+                                <small class="badge bg-primary">Unread</small>
+                                {% endif %}
+                            </a>
+                            {% endfor %}
                         </div>
+                    {% else %}
+                        <p class="text-muted">No received messages.</p>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <h6 class="text-muted text-uppercase fw-semibold mb-3">Department Contacts</h6>
+                    {% if staff_members %}
+                        <div class="list-group">
+                            {% for staff in staff_members %}
+                            <a href="{{ url_for('admin.conversation', user_id=staff.id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>{{ staff.get_full_name() }}</span>
+                                    <span class="badge bg-secondary">{{ staff.role.value.replace('_', ' ').title() }}</span>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No department contacts available.</p>
                     {% endif %}
                 </div>
             </div>
+            {% else %}
+                <div class="alert alert-info mb-0">
+                    No messages yet. Start messaging with another department.
+                </div>
+            {% endif %}
         </div>
     </div>
 </div>
