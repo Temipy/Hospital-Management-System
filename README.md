@@ -1,6 +1,21 @@
 # Hospital Management System
 
-A comprehensive Hospital Management System built with Flask, SQLAlchemy, and Bootstrap. This application provides complete management for hospitals including patient management, doctor scheduling, appointments, medical records, billing with PDF receipts, pharmacy inventory, lab tests, and administrative reporting.
+**Release:** `v1.1.0` (Pharmacy & Messages)
+
+A comprehensive Hospital Management System built with Flask, SQLAlchemy, and Bootstrap. This application provides complete management for hospitals including patient management, doctor scheduling, appointments, medical records, billing with PDF receipts, pharmacy inventory, lab tests, internal messaging, and administrative reporting.
+
+## Release v1.1.0
+
+This release adds complete pharmacy operations and internal department messaging:
+
+- Medicine inventory, stock alerts, and restocking
+- Pharmacy sales, checkout, receipts, and payment tracking
+- Supplier and purchase management
+- Prescription dispensing workflows
+- Internal messages and conversations between hospital roles
+- Read notifications and department communication
+
+See [CHANGELOG.md](CHANGELOG.md) for the full release history.
 
 ## Features
 
@@ -271,7 +286,8 @@ Edit `config.py` to customize:
 ✅ Admission/Discharge tracking
 ✅ Billing with invoicing
 ✅ PDF receipt generation
-✅ Pharmacy inventory
+✅ Pharmacy inventory and sales
+✅ Internal messages and department conversations
 ✅ Lab tests & results
 ✅ Dashboard analytics
 ✅ Responsive Bootstrap UI
