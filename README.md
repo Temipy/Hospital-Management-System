@@ -377,6 +377,7 @@ For issues or questions:
 | **Doctor 4** | `doctor4` | `doctor123` |
 | **Doctor 5** | `doctor5` | `doctor123` |
 | **Receptionist** | `receptionist` | `receptionist123` |
+| **Pharmacist** | `pharmacist` | `pharmacist123` |
 | **Patient 1** | `patient1` | `patient123` |
 | **Patient 2** | `patient2` | `patient123` |
 | **Patient 3** | `patient3` | `patient123` |
