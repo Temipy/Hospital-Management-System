@@ -388,5 +388,3 @@ For issues or questions:
 | **Patient 8** | `patient8` | `patient123` |
 | **Patient 9** | `patient9` | `patient123` |
 | **Patient 10** | `patient10` | `patient123` |
-
-All doctors use `doctor123` and all patients use `patient123` as their password.
