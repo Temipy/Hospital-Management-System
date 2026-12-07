@@ -13,6 +13,16 @@ from datetime import datetime, timedelta
 main_bp = Blueprint('main', __name__, template_folder='../templates')
 
 
+def _upcoming_appointments():
+    return Appointment.query.filter(
+        Appointment.appointment_date >= datetime.now(),
+        Appointment.status.in_([
+            AppointmentStatus.SCHEDULED.value,
+            AppointmentStatus.CONFIRMED.value,
+        ]),
+    )
+
+
 @main_bp.route('/')
 def index():
     """Home page - redirect to login if not authenticated"""
@@ -43,10 +53,9 @@ def dashboard():
         stats['available_beds'] = Bed.query.filter_by(is_available=True).count()
         stats['total_beds'] = Bed.query.count()
         
-        # Today's appointments
-        today = datetime.utcnow().date()
-        today_appointments = Appointment.query.filter(
-            func.date(Appointment.appointment_date) == today
+        # Upcoming appointments
+        upcoming_appointments = _upcoming_appointments().order_by(
+            Appointment.appointment_date
         ).all()
         
         # Recent billing records
@@ -74,7 +83,7 @@ def dashboard():
         
         return render_template('admin/dashboard.html', 
                              stats=stats, 
-                             today_appointments=today_appointments,
+                             upcoming_appointments=upcoming_appointments,
                              recent_bills=recent_bills,
                              status_counts=status_counts,
                              department_counts=department_counts)
@@ -95,14 +104,10 @@ def dashboard():
                 status='completed'
             ).count()
             
-            # Today's appointments
-            today = datetime.utcnow().date()
-            stats['today_appointments'] = Appointment.query.filter_by(
-                doctor_id=doctor.id,
-                status='scheduled'
-            ).filter(
-                func.date(Appointment.appointment_date) == today
-            ).all()
+            # Upcoming appointments
+            stats['upcoming_appointments'] = _upcoming_appointments().filter_by(
+                doctor_id=doctor.id
+            ).order_by(Appointment.appointment_date).all()
         
         return render_template('doctor/dashboard.html', stats=stats)
     
@@ -117,10 +122,9 @@ def dashboard():
             payment_status='pending'
         ).count()
         
-        # Today's appointments
-        today = datetime.utcnow().date()
-        stats['today_appointments'] = Appointment.query.filter(
-            func.date(Appointment.appointment_date) == today
+        # Upcoming appointments
+        stats['upcoming_appointments'] = _upcoming_appointments().order_by(
+            Appointment.appointment_date
         ).all()
         
         return render_template('receptionist/dashboard.html', stats=stats)
