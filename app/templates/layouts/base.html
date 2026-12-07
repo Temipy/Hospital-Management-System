@@ -9,6 +9,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
     
     <style>
         :root {
@@ -455,6 +456,9 @@
     </style>
     
     {% block extra_css %}{% endblock %}
+    <script>
+        window.CSRF_TOKEN = {{ csrf_token()|tojson }};
+    </script>
 </head>
 <body class="{% block body_class %}{% if request.endpoint in ['admin.users_list', 'admin.create_user', 'admin.edit_user', 'admin.doctors_list', 'admin.edit_doctor', 'admin.beds_list', 'admin.create_bed', 'admin.lab_tests_list', 'admin.create_lab_test', 'admin.departments_list', 'admin.create_department', 'admin.insurances_list', 'admin.create_insurance', 'admin.audit_logs', 'admin.messages', 'admin.conversation'] %}admin-quick-action-page{% endif %}{% endblock %}">
     <!-- Navbar -->
@@ -735,6 +739,7 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     
     {% block extra_js %}{% endblock %}
 </body>
