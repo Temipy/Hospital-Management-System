@@ -6,7 +6,7 @@ from flask_login import login_required, current_user
 from functools import wraps
 from app.models import (
     db, UserRole, Doctor, Appointment, AppointmentStatus, MedicalRecord, 
-    Patient, LabResult, LabTest, Message, User
+    Patient, LabResult, LabTest, Message, User, VitalSign, PatientAllergy
 )
 from datetime import datetime
 
@@ -243,7 +243,56 @@ def view_patient(patient_id):
     return render_template('doctor/patient_detail.html',
                          patient=patient,
                          medical_records=medical_records,
-                         lab_results=lab_results)
+                         lab_results=lab_results,
+                         vital_signs=patient.vital_signs)
+
+
+@doctor_bp.route('/patient/<int:patient_id>/vitals', methods=['POST'])
+@login_required
+@doctor_required
+def record_vitals(patient_id):
+    """Record a patient's vital signs."""
+    doctor = current_user.doctor
+    patient = Patient.query.get_or_404(patient_id)
+
+    has_appointment = Appointment.query.filter_by(
+        patient_id=patient_id,
+        doctor_id=doctor.id,
+    ).first()
+    if not has_appointment:
+        flash('You do not have permission to update this patient.', 'danger')
+        return redirect(url_for('doctor.patients'))
+
+    def optional_float(name):
+        value = request.form.get(name)
+        return float(value) if value else None
+
+    def optional_int(name):
+        value = request.form.get(name)
+        return int(value) if value else None
+
+    try:
+        vitals = VitalSign(
+            patient_id=patient.id,
+            recorded_by_id=current_user.id,
+            temperature_c=optional_float('temperature_c'),
+            pulse_bpm=optional_int('pulse_bpm'),
+            respiratory_rate=optional_int('respiratory_rate'),
+            systolic_bp=optional_int('systolic_bp'),
+            diastolic_bp=optional_int('diastolic_bp'),
+            oxygen_saturation=optional_float('oxygen_saturation'),
+            height_cm=optional_float('height_cm'),
+            weight_kg=optional_float('weight_kg'),
+            notes=request.form.get('notes'),
+        )
+        db.session.add(vitals)
+        db.session.commit()
+        flash('Vital signs recorded successfully.', 'success')
+    except (TypeError, ValueError):
+        db.session.rollback()
+        flash('Enter valid numeric values for vital signs.', 'danger')
+
+    return redirect(url_for('doctor.view_patient', patient_id=patient_id))
 
 
 # ======================== Lab Results ========================
