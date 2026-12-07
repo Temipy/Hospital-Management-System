@@ -215,31 +215,31 @@
     </div>
 </div>
 
-<!-- Today's Appointments -->
+<!-- Upcoming Appointments -->
 <div class="row g-4 mb-4">
     <div class="col-12 col-lg-6">
         <div class="card dashboard-panel h-100 border-0 shadow-sm">
             <div class="card-header">
-                <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Today's Appointments ({{ today_appointments|length }})</h5>
+                <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Upcoming Appointments ({{ upcoming_appointments|length }})</h5>
             </div>
             <div class="card-body">
-                {% if today_appointments %}
+                {% if upcoming_appointments %}
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead>
                                 <tr>
                                     <th>Patient</th>
                                     <th>Doctor</th>
-                                    <th>Time</th>
+                                    <th>Date &amp; Time</th>
                                     <th>Status</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for apt in today_appointments[:5] %}
+                                {% for apt in upcoming_appointments[:5] %}
                                 <tr>
                                     <td>{{ apt.patient.user.get_full_name() }}</td>
                                     <td>{{ apt.doctor.user.get_full_name() }}</td>
-                                    <td>{{ apt.appointment_date.strftime('%H:%M') }}</td>
+                                    <td>{{ apt.appointment_date.strftime('%b %d, %Y %H:%M') }}</td>
                                     <td>
                                         {% if apt.status == 'scheduled' %}
                                             <span class="badge badge-warning">Scheduled</span>
@@ -255,7 +255,7 @@
                         </table>
                     </div>
                 {% else %}
-                    <p class="text-muted">No appointments scheduled for today.</p>
+                    <p class="text-muted">No upcoming appointments scheduled.</p>
                 {% endif %}
             </div>
         </div>

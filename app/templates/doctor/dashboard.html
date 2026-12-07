@@ -27,28 +27,28 @@
     </div>
 </div>
 
-<!-- Today's Appointments -->
+<!-- Upcoming Appointments -->
 <div class="card">
     <div class="card-header">
-        <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> Today's Appointments</h5>
+        <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> Upcoming Appointments ({{ stats.upcoming_appointments|length }})</h5>
     </div>
     <div class="card-body">
-        {% if stats.today_appointments %}
+        {% if stats.upcoming_appointments %}
             <div class="table-responsive">
                 <table class="table table-hover">
                     <thead>
                         <tr>
                             <th>Patient</th>
-                            <th>Time</th>
+                            <th>Date &amp; Time</th>
                             <th>Reason</th>
                             <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for apt in stats.today_appointments %}
+                        {% for apt in stats.upcoming_appointments %}
                         <tr>
                             <td>{{ apt.patient.user.get_full_name() }}</td>
-                            <td>{{ apt.appointment_date.strftime('%H:%M') }}</td>
+                            <td>{{ apt.appointment_date.strftime('%b %d, %Y %H:%M') }}</td>
                             <td>{{ apt.reason or 'General Checkup' }}</td>
                             <td>
                                 <a href="{{ url_for('doctor.view_appointment', appointment_id=apt.id) }}" class="btn btn-sm btn-info me-1">
@@ -64,7 +64,7 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted">No appointments scheduled for today.</p>
+            <p class="text-muted">No upcoming appointments scheduled.</p>
         {% endif %}
     </div>
 </div>
@@ -95,7 +95,7 @@
                         </a>
                     </div>
                     <div class="col-sm-6 col-md-3">
-                        <a href="{{ url_for('doctor.request_lab_test', patient_id=stats.today_appointments[0].patient.id) if stats.today_appointments else url_for('doctor.patients') }}" class="btn btn-warning btn-lg d-grid gap-2 text-white">
+                        <a href="{{ url_for('doctor.request_lab_test', patient_id=stats.upcoming_appointments[0].patient.id) if stats.upcoming_appointments else url_for('doctor.patients') }}" class="btn btn-warning btn-lg d-grid gap-2 text-white">
                             <i class="fas fa-vials fa-2x mb-2"></i> Lab Tests
                         </a>
                     </div>
