@@ -1,6 +1,9 @@
 """
 Hospital Management System Flask Application Factory
 """
+
+__version__ = "1.1.0"
+
 from flask import Flask
 from flask_login import LoginManager
 from flask_migrate import Migrate
