@@ -116,9 +116,48 @@ class Patient(db.Model):
     prescriptions = db.relationship('Prescription', back_populates='patient', foreign_keys='Prescription.patient_id', cascade='all, delete-orphan')
     discharge_summaries = db.relationship('DischargeSummary', back_populates='patient', cascade='all, delete-orphan')
     patient_insurances = db.relationship('PatientInsurance', back_populates='patient', cascade='all, delete-orphan')
+    allergies_list = db.relationship('PatientAllergy', back_populates='patient', cascade='all, delete-orphan')
+    vital_signs = db.relationship('VitalSign', back_populates='patient', cascade='all, delete-orphan')
     
     def __repr__(self):
         return f'<Patient {self.patient_id}>'
+
+
+class PatientAllergy(db.Model):
+    """Structured allergy information for a patient."""
+    __tablename__ = 'patient_allergies'
+
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey('patients.id'), nullable=False)
+    allergen = db.Column(db.String(120), nullable=False)
+    reaction = db.Column(db.Text)
+    severity = db.Column(db.String(20), default='unknown')
+    status = db.Column(db.String(20), default='active')
+    recorded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    patient = db.relationship('Patient', back_populates='allergies_list')
+
+
+class VitalSign(db.Model):
+    """Recorded observations for a patient encounter."""
+    __tablename__ = 'vital_signs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey('patients.id'), nullable=False)
+    recorded_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    temperature_c = db.Column(db.Float)
+    pulse_bpm = db.Column(db.Integer)
+    respiratory_rate = db.Column(db.Integer)
+    systolic_bp = db.Column(db.Integer)
+    diastolic_bp = db.Column(db.Integer)
+    oxygen_saturation = db.Column(db.Float)
+    height_cm = db.Column(db.Float)
+    weight_kg = db.Column(db.Float)
+    notes = db.Column(db.Text)
+    recorded_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    patient = db.relationship('Patient', back_populates='vital_signs')
+    recorded_by = db.relationship('User')
 
 
 class Doctor(db.Model):
@@ -665,6 +704,45 @@ class PatientInsurance(db.Model):
     
     def __repr__(self):
         return f'<PatientInsurance {self.policy_number}>'
+
+
+class InsuranceClaimStatus(enum.Enum):
+    """Insurance claim workflow states"""
+    DRAFT = 'draft'
+    SUBMITTED = 'submitted'
+    UNDER_REVIEW = 'under_review'
+    APPROVED = 'approved'
+    REJECTED = 'rejected'
+    PAID = 'paid'
+
+
+class InsuranceClaim(db.Model):
+    """A claim submitted against a patient bill"""
+    __tablename__ = 'insurance_claims'
+
+    id = db.Column(db.Integer, primary_key=True)
+    claim_number = db.Column(db.String(40), unique=True, nullable=False, index=True)
+    billing_record_id = db.Column(db.Integer, db.ForeignKey('billing_records.id'), nullable=False)
+    patient_insurance_id = db.Column(db.Integer, db.ForeignKey('patient_insurances.id'), nullable=False)
+    status = db.Column(db.String(20), default=InsuranceClaimStatus.DRAFT.value, nullable=False)
+    billed_amount = db.Column(db.Float, nullable=False)
+    covered_amount = db.Column(db.Float, default=0.0)
+    approved_amount = db.Column(db.Float, default=0.0)
+    patient_responsibility = db.Column(db.Float, default=0.0)
+    insurer_reference = db.Column(db.String(100))
+    rejection_reason = db.Column(db.Text)
+    notes = db.Column(db.Text)
+    submitted_at = db.Column(db.DateTime)
+    resolved_at = db.Column(db.DateTime)
+    paid_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    billing_record = db.relationship('BillingRecord', backref=db.backref('insurance_claims', cascade='all, delete-orphan'))
+    patient_insurance = db.relationship('PatientInsurance', backref=db.backref('insurance_claims', cascade='all, delete-orphan'))
+
+    def __repr__(self):
+        return f'<InsuranceClaim {self.claim_number}>'
 
 
 class Permission(db.Model):

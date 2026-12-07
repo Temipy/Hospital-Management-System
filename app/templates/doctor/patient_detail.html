@@ -93,6 +93,89 @@
     </div>
 </div>
 
+<!-- Vital Signs -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-heartbeat"></i> Vital Signs</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('doctor.record_vitals', patient_id=patient.id) }}" class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="temperature_c">Temperature (C)</label>
+                <input class="form-control" id="temperature_c" name="temperature_c" type="number" step="0.1" min="30" max="45">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="pulse_bpm">Pulse (bpm)</label>
+                <input class="form-control" id="pulse_bpm" name="pulse_bpm" type="number" min="20" max="300">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="respiratory_rate">Respiratory Rate</label>
+                <input class="form-control" id="respiratory_rate" name="respiratory_rate" type="number" min="1" max="100">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="oxygen_saturation">SpO2 (%)</label>
+                <input class="form-control" id="oxygen_saturation" name="oxygen_saturation" type="number" step="0.1" min="0" max="100">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="systolic_bp">Systolic BP</label>
+                <input class="form-control" id="systolic_bp" name="systolic_bp" type="number" min="40" max="300">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="diastolic_bp">Diastolic BP</label>
+                <input class="form-control" id="diastolic_bp" name="diastolic_bp" type="number" min="20" max="200">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="height_cm">Height (cm)</label>
+                <input class="form-control" id="height_cm" name="height_cm" type="number" step="0.1" min="20" max="300">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="weight_kg">Weight (kg)</label>
+                <input class="form-control" id="weight_kg" name="weight_kg" type="number" step="0.1" min="1" max="500">
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="vital_notes">Notes</label>
+                <input class="form-control" id="vital_notes" name="notes">
+            </div>
+            <div class="col-12">
+                <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> Record Vitals</button>
+            </div>
+        </form>
+
+        {% if vital_signs %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Temperature</th>
+                            <th>Pulse</th>
+                            <th>Respiration</th>
+                            <th>Blood Pressure</th>
+                            <th>SpO2</th>
+                            <th>Height / Weight</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for vitals in vital_signs|sort(attribute='recorded_at', reverse=true) %}
+                        <tr>
+                            <td>{{ vitals.recorded_at.strftime('%b %d, %Y %H:%M') }}</td>
+                            <td>{{ vitals.temperature_c if vitals.temperature_c is not none else '-' }} C</td>
+                            <td>{{ vitals.pulse_bpm or '-' }} bpm</td>
+                            <td>{{ vitals.respiratory_rate or '-' }}/min</td>
+                            <td>{% if vitals.systolic_bp and vitals.diastolic_bp %}{{ vitals.systolic_bp }}/{{ vitals.diastolic_bp }}{% else %}-{% endif %}</td>
+                            <td>{{ vitals.oxygen_saturation if vitals.oxygen_saturation is not none else '-' }}%</td>
+                            <td>{% if vitals.height_cm and vitals.weight_kg %}{{ vitals.height_cm }} cm / {{ vitals.weight_kg }} kg{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted mb-0">No vital signs have been recorded.</p>
+        {% endif %}
+    </div>
+</div>
+
 <!-- Medical Records -->
 <div class="card mb-4">
     <div class="card-header">

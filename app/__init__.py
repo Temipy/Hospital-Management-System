@@ -7,12 +7,14 @@ __version__ = "1.1.0"
 from flask import Flask
 from flask_login import LoginManager
 from flask_migrate import Migrate
+from flask_wtf.csrf import CSRFProtect
 from config import config
 from app.models import db, User
 
 
 login_manager = LoginManager()
 migrate = Migrate()
+csrf = CSRFProtect()
 
 
 def create_app(config_name='development'):
@@ -34,6 +36,9 @@ def create_app(config_name='development'):
     db.init_app(app)
     login_manager.init_app(app)
     migrate.init_app(app, db)
+    if app.config['TESTING']:
+        app.config['WTF_CSRF_ENABLED'] = False
+    csrf.init_app(app)
     
     # Configure login manager
     login_manager.login_view = 'auth.login'
@@ -59,6 +64,7 @@ def create_app(config_name='development'):
     from app.blueprints.prescription import prescription_bp
     from app.blueprints.labstaff import labstaff_bp
     from app.blueprints.pharmacy import pharmacy_bp
+    from app.blueprints.insurance import insurance_bp
     
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
@@ -69,5 +75,6 @@ def create_app(config_name='development'):
     app.register_blueprint(prescription_bp)
     app.register_blueprint(labstaff_bp)
     app.register_blueprint(pharmacy_bp)
+    app.register_blueprint(insurance_bp)
     
     return app
